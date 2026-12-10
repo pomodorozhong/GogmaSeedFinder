@@ -20,6 +20,8 @@ Gogma counter remains internal search metadata. Every predicted row exposes a
 versioned save-state code, so a save made after that row can be reopened as a
 new relative origin and recalculated for a different weapon or attribute.
 
+When a finished search leaves several candidates, the results panel asks for the next roll. Adding it and pressing "narrow" checks only the found candidates against all entered rolls, so the seed range is not searched again; a single remaining candidate is selected. Narrowing requires the same weapon type and element and the searched rolls unchanged, because a changed earlier roll could match a seed the search skipped. If no candidate matches the added roll, the candidates are kept and the page asks the user to check the five slots.
+
 The new [multi-weapon planner](weapon-planner.md) builds real bonus and skill routes from per-stat min/max ranges and skill pairs, with separate roll limits, optional weapons, and an intermediate-result guide.
 
 The page has eight task tabs and a persistent panel for the base seed, bonus

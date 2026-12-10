@@ -530,6 +530,10 @@ const UI_TEXT = {
   "カウンター候補は0〜1,000,000の範囲で、開始を終了以下にしてください。": ["Use a counter range from 0 to 1,000,000 with the start no greater than the end.", "計數器候選範圍請設為0～1,000,000，且開始值不得大於結束值。"],
   "候補を特定できませんでした。入力内容と探索範囲を確認してください。": ["No candidate was found. Check the input and search range.", "找不到候選。請確認輸入內容與搜尋範圍。"],
   "候補が100件以上あります。作成結果を追加して絞り込んでください。": ["There are at least 100 candidates. Add more forge results to narrow them down.", "候選至少有100件。請新增生產結果以縮小範圍。"],
+  "追加した抽選結果で候補を絞り込む": ["Narrow the candidates with the added rolls", "以新增的抽選結果縮小候選"],
+  "武器種と属性を検索時と同じにしてください。別の武器で調べる場合は、もう一度検索してください。": ["Set the weapon type and element back to the ones you searched with. To check a different weapon, search again.", "請將武器種類與屬性改回搜尋時的設定。若要查詢其他武器，請重新搜尋。"],
+  "検索に使った抽選結果は変えずに、続きの抽選結果を1回以上追加してください。": ["Keep the rolls you searched with unchanged and add at least one later roll.", "請保留搜尋時使用的抽選結果不變，並新增至少1次後續的抽選結果。"],
+  "追加した抽選結果に合う候補はありません。候補はそのままです。追加した5枠を確認してください。": ["No candidate matches the added rolls, so the candidates are unchanged. Check the five slots you added.", "沒有候選符合新增的抽選結果，候選維持不變。請確認新增的5格。"],
 };
 
 const ALL_TEXT = { ...OFFICIAL_TERMS, ...UI_TEXT };
@@ -641,6 +645,7 @@ function translateTemplate(source, locale, fallback = source) {
   if ((match = source.match(/^(\d+)\/(\d+) 構成入力済み$/))) return en ? `${match[1]}/${match[2]} compositions entered` : `已輸入 ${match[1]}/${match[2]} 組合`;
   if ((match = source.match(/^スキルカウンター ([\d,]+) を特定$/))) return en ? `Skill Counter ${match[1]} identified` : `已確定技能計數器 ${match[1]}`;
   if ((match = source.match(/^現在のスキルカウンター ([\d,]+)$/))) return en ? `Current Skill Counter: ${match[1]}` : `目前的技能計數器：${match[1]}`;
+  if ((match = source.match(/^候補が([\d,]+)件あります。続きの抽選結果を1回追加して絞り込んでください。もう一度検索する必要はありません。$/))) return en ? `${match[1]} candidates remain. Add the next roll to narrow them down; there is no need to search again.` : `還有${match[1]}個候選。請新增下一次抽選結果以縮小範圍，不需要重新搜尋。`;
   if ((match = source.match(/^候補が([\d,]+)件あります。続きの再付与結果を追加してください。$/))) return en ? `${match[1]} candidates remain. Add subsequent Reset Skills results.` : `還有${match[1]}個候選，請新增後續的技能重新附加結果。`;
   if ((match = source.match(/^セーブ状態コードを(入力欄|クリップボード)へコピーしました: (.+)$/))) {
     const destination = match[1] === "入力欄" ? en ? "input field" : "輸入欄" : en ? "clipboard" : "剪貼簿";

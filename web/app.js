@@ -11,6 +11,7 @@ import {
   findArtianCreateCounters,
   predictArtianBaseRolls,
 } from "./artian-base-rng.js";
+import { extendsObservations, narrowCandidates } from "./candidate-narrowing.js";
 import { localizedTargetName, t } from "./i18n.js";
 import { createPosition, readImportedPosition, readSavedPosition, withStreamCounter } from "./save-position.js";
 import { createWeaponProfile, defaultSkills, LORDS_SOUL_GROUP_INDEX, normalizeKeepCategories, restoreProfiles } from "./weapon-profiles.js";
@@ -170,6 +171,9 @@ const elapsedValue = document.querySelector("#elapsed-value");
 const candidateValue = document.querySelector("#candidate-value");
 const emptyResult = document.querySelector("#empty-result");
 const candidateList = document.querySelector("#candidate-list");
+const narrowPanel = document.querySelector("#narrow-panel");
+const narrowMessage = document.querySelector("#narrow-message");
+const narrowButton = document.querySelector("#narrow-button");
 const workerInput = document.querySelector("#worker-count");
 const observationRows = document.querySelector("#observation-rows");
 const removeObservationButton = document.querySelector("#remove-observation");
@@ -378,6 +382,9 @@ let activeWorkers = [];
 let workerProgress = [];
 let completedWorkers = 0;
 let foundCandidates = new Map();
+// The running search, and the finished one whose candidates can still be narrowed with later rolls.
+let runningSearch = null;
+let completedSearch = null;
 let startedAt = 0;
 let elapsedTimer = null;
 let cancelled = false;
@@ -593,6 +600,7 @@ form.addEventListener("submit", (event) => {
 });
 
 cancelButton.addEventListener("click", () => finishCancelled());
+narrowButton.addEventListener("click", () => void narrowFoundCandidates());
 
 tabButtons.forEach((button) => {
   button.addEventListener("click", () => setActiveTab(button.dataset.tab));
@@ -1726,6 +1734,7 @@ function beginSearch(config) {
   hideError();
   resetResults();
   lastSearchConfig = config;
+  runningSearch = config;
   cancelled = false;
   startedAt = performance.now();
   completedWorkers = 0;
@@ -1852,7 +1861,55 @@ function finishComplete() {
     const [candidate] = foundCandidates.values();
     void selectCandidate(candidate);
   }
+  completedSearch = runningSearch;
+  updateNarrowPanel();
   cleanupAfterRun();
+}
+
+function updateNarrowPanel() {
+  const count = foundCandidates.size;
+  narrowPanel.hidden = !completedSearch || count < 2;
+  if (narrowPanel.hidden) return;
+  narrowMessage.textContent = `候補が${count.toLocaleString("ja-JP")}件あります。続きの抽選結果を1回追加して絞り込んでください。もう一度検索する必要はありません。`;
+}
+
+async function narrowFoundCandidates() {
+  if (!completedSearch || foundCandidates.size < 2) return;
+  hideError();
+  const { weaponType, attributeForce, counterGate } = completedSearch;
+  let observations;
+  try {
+    if (Number(weaponSelect.value) !== weaponType || Number(attributeSelect.value) !== attributeForce) {
+      throw new Error("武器種と属性を検索時と同じにしてください。別の武器で調べる場合は、もう一度検索してください。");
+    }
+    observations = readObservations();
+    validateGogmaObservations(weaponType, attributeForce, observations);
+    if (!extendsObservations(completedSearch.observations, observations)) {
+      throw new Error("検索に使った抽選結果は変えずに、続きの抽選結果を1回以上追加してください。");
+    }
+  } catch (error) {
+    showError(error instanceof Error ? error.message : String(error));
+    return;
+  }
+
+  await ensurePredictionWasm();
+  const remaining = narrowCandidates(
+    [...foundCandidates.values()],
+    observations,
+    (candidate, rollCount) =>
+      predict_gogma_rolls(candidate.seed, weaponType, attributeForce, candidate.counter, counterGate, rollCount),
+  );
+  if (remaining.length === 0) {
+    showError("追加した抽選結果に合う候補はありません。候補はそのままです。追加した5枠を確認してください。");
+    return;
+  }
+
+  completedSearch = { ...completedSearch, observations };
+  lastSearchConfig = completedSearch;
+  foundCandidates = new Map(remaining.map((candidate) => [candidateKey(candidate), candidate]));
+  renderCandidates();
+  updateNarrowPanel();
+  if (remaining.length === 1) await selectCandidate(remaining[0]);
 }
 
 function finishCancelled() {
@@ -1891,6 +1948,8 @@ function stopWorkers() {
 
 function resetResults() {
   foundCandidates = new Map();
+  completedSearch = null;
+  narrowPanel.hidden = true;
   candidateList.replaceChildren();
   emptyResult.hidden = false;
   candidateValue.textContent = "0";

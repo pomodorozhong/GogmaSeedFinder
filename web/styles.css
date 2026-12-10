@@ -1710,6 +1710,24 @@ button:disabled {
   text-align: center;
 }
 
+.narrow-panel {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid #42453b;
+  border-radius: 12px;
+}
+
+.narrow-panel[hidden] {
+  display: none;
+}
+
+.narrow-panel p {
+  margin: 0;
+}
+
 .candidate-list {
   display: grid;
   gap: 10px;
